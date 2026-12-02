@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="mockExam">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAA-C03 Practice Exam</title>
+  <link rel="stylesheet" href="css/exam.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+  <script src="js/bank.js"></script>
+  <script src="js/questions/secure-1.js"></script>
+  <script src="js/questions/secure-2.js"></script>
+  <script src="js/questions/secure-3.js"></script>
+  <script src="js/questions/secure-4.js"></script>
+  <script src="js/questions/secure-5.js"></script>
+  <script src="js/questions/secure-6.js"></script>
+  <script src="js/questions/resilient-1.js"></script>
+  <script src="js/questions/resilient-2.js"></script>
+  <script src="js/questions/resilient-3.js"></script>
+  <script src="js/questions/resilient-4.js"></script>
+  <script src="js/questions/resilient-5.js"></script>
+  <script src="js/questions/performance-1.js"></script>
+  <script src="js/questions/performance-2.js"></script>
+  <script src="js/questions/performance-3.js"></script>
+  <script src="js/questions/performance-4.js"></script>
+  <script src="js/questions/performance-5.js"></script>
+  <script src="js/questions/cost-1.js"></script>
+  <script src="js/questions/cost-2.js"></script>
+  <script src="js/questions/cost-3.js"></script>
+  <script src="js/questions/cost-4.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body ng-controller="ExamCtrl as vm" ng-cloak>
+
+  <!-- ===================== START ===================== -->
+  <div ng-if="vm.view === 'start'" class="page">
+    <header class="topbar">
+      <div class="topbar-title">Solutions Architect – Associate (SAA-C03) Practice Exam</div>
+    </header>
+
+    <main class="start-card">
+      <h1>Practice Exam</h1>
+      <p class="lead">A timed, randomised mock exam in the style of the SAA-C03 certification test. No login. Your progress is kept in this browser only.</p>
+
+      <table class="info-table">
+        <tr><th>Questions</th><td>{{vm.config.questions}} (drawn at random from a bank of {{vm.bankSize}})</td></tr>
+        <tr><th>Time limit</th><td>{{vm.config.minutes}} minutes</td></tr>
+        <tr><th>Passing score</th><td>{{vm.config.pass}} out of 1000</td></tr>
+        <tr><th>Question types</th><td>Multiple choice (one answer) and multiple response (two or more answers)</td></tr>
+      </table>
+
+      <h2>Content domains</h2>
+      <table class="info-table domains">
+        <tr><th>Domain</th><th>Questions per exam</th><th>In bank</th></tr>
+        <tr ng-repeat="d in vm.domains">
+          <td>{{d.name}}</td><td>{{d.count}}</td><td>{{vm.domainCounts[d.key]}}</td>
+        </tr>
+      </table>
+
+      <div class="instructions">
+        <h2>Instructions</h2>
+        <ul>
+          <li>The timer at the top of the screen counts down. The exam ends automatically when it reaches zero.</li>
+          <li>Use <b>Flag for Review</b> to mark questions you want to come back to.</li>
+          <li><b>Review</b> shows every question and lets you jump to incomplete or flagged ones.</li>
+          <li>Unanswered questions are scored as incorrect, so answer every question.</li>
+          <li>Keyboard: <kbd>N</kbd>/<kbd>→</kbd> next, <kbd>P</kbd>/<kbd>←</kbd> previous, <kbd>F</kbd> flag.</li>
+        </ul>
+      </div>
+
+      <div class="resume-box" ng-if="vm.canResume">
+        <p>You have an exam in progress: {{vm.answeredCount()}} of {{vm.items.length}} answered, about {{vm.remaining | clock}} left.</p>
+        <button class="btn btn-primary" ng-click="vm.resume()">Resume Exam</button>
+        <button class="btn" ng-click="vm.discard()">Discard</button>
+      </div>
+
+      <div class="start-actions">
+        <button class="btn btn-primary btn-lg" ng-click="vm.start()">{{vm.canResume ? 'Start a New Exam' : 'Start Exam'}}</button>
+        <button class="btn btn-lg" ng-if="vm.result" ng-click="vm.view = 'results'">View Last Results</button>
+      </div>
+    </main>
+    <footer class="disclaimer">Unofficial practice exam. Not affiliated with, endorsed by, or sponsored by Amazon Web Services. All questions are original practice material.</footer>
+  </div>
+
+  <!-- ===================== EXAM + REVIEW ===================== -->
+  <div ng-if="vm.view === 'exam' || vm.view === 'review'" class="page exam-page">
+    <header class="topbar">
+      <div class="topbar-title">Solutions Architect – Associate (SAA-C03) Practice Exam</div>
+      <div class="timer" ng-class="{warning: vm.remaining <= 600}">
+        <span class="timer-label">Time Remaining:</span>
+        <span class="timer-value" ng-show="vm.showTimer">{{vm.remaining | clock}}</span>
+        <span class="timer-value" ng-hide="vm.showTimer">--:--:--</span>
+        <button class="link-btn" ng-click="vm.toggleTimer()">{{vm.showTimer ? 'Hide' : 'Show'}}</button>
+      </div>
+    </header>
+
+    <!-- Question view -->
+    <div ng-if="vm.view === 'exam'">
+      <div class="subbar">
+        <div class="qnum">Question {{vm.state.current + 1}} of {{vm.items.length}}</div>
+        <div class="subbar-mid" ng-if="vm.navFilter !== 'all'">{{vm.filterLabel()}}</div>
+        <label class="flag" ng-class="{on: vm.state.flags[vm.state.current]}">
+          <input type="checkbox" ng-checked="vm.state.flags[vm.state.current]" ng-click="vm.toggleFlag()">
+          <span class="flag-icon">&#9873;</span> Flag for Review
+        </label>
+      </div>
+
+      <main class="question-pane">
+        <div class="question-text">{{vm.current().q.q}} <b ng-if="vm.current().need > 1">{{vm.chooseText(vm.current())}}</b></div>
+
+        <div class="options">
+          <label class="option" ng-repeat="o in vm.current().order"
+                 ng-class="{selected: vm.isSelected(vm.state.current, o), disabled: vm.isDisabled(o)}">
+            <input ng-if="vm.current().need === 1" type="radio" name="answer"
+                   ng-checked="vm.isSelected(vm.state.current, o)" ng-click="vm.choose(o)">
+            <input ng-if="vm.current().need > 1" type="checkbox"
+                   ng-checked="vm.isSelected(vm.state.current, o)" ng-disabled="vm.isDisabled(o)" ng-click="vm.choose(o)">
+            <span class="opt-letter">{{vm.letter($index)}}.</span>
+            <span class="opt-text">{{vm.current().q.options[o]}}</span>
+          </label>
+        </div>
+      </main>
+
+      <footer class="bottombar">
+        <div class="bottombar-left">
+          <button class="btn" ng-click="vm.confirmEnd()">End Exam</button>
+        </div>
+        <div class="progress-text">{{vm.answeredCount()}} of {{vm.items.length}} answered</div>
+        <div class="bottombar-right">
+          <button class="btn" ng-click="vm.prev()" ng-disabled="!vm.hasPrev()">&#9664; Previous</button>
+          <button class="btn btn-primary" ng-click="vm.next()">{{vm.isLastInSet() ? 'Review' : 'Next'}} &#9654;</button>
+          <button class="btn" ng-click="vm.showReview()">Review Screen</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Review screen -->
+    <div ng-if="vm.view === 'review'">
+      <div class="subbar">
+        <div class="qnum">Exam Review</div>
+      </div>
+      <main class="question-pane">
+        <p class="review-help">Below is a summary of your answers. You can review questions in three ways: review all questions, review only incomplete questions, or review only questions flagged for review. You can also click a question number to go straight to it.</p>
+        <div class="review-stats">
+          <span><b>{{vm.answeredCount()}}</b> answered</span>
+          <span><b>{{vm.items.length - vm.answeredCount()}}</b> incomplete</span>
+          <span><b>{{vm.flaggedCount()}}</b> flagged</span>
+        </div>
+        <div class="review-grid">
+          <button class="review-cell" ng-repeat="item in vm.items" ng-click="vm.goTo($index)"
+                  ng-class="{answered: vm.isAnswered($index), flagged: vm.state.flags[$index]}">
+            <span class="cell-num">{{item.num}}</span>
+            <span class="cell-status">{{vm.isAnswered($index) ? 'Answered' : 'Incomplete'}}</span>
+            <span class="cell-flag" ng-if="vm.state.flags[$index]">&#9873;</span>
+          </button>
+        </div>
+      </main>
+      <footer class="bottombar">
+        <div class="bottombar-left">
+          <button class="btn btn-danger" ng-click="vm.confirmEnd()">End Exam</button>
+        </div>
+        <div class="bottombar-right">
+          <button class="btn" ng-click="vm.reviewSet('all')">Review All</button>
+          <button class="btn" ng-click="vm.reviewSet('incomplete')">Review Incomplete</button>
+          <button class="btn" ng-click="vm.reviewSet('flagged')">Review Flagged</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <div ng-if="vm.view === 'results'" class="page">
+    <header class="topbar">
+      <div class="topbar-title">Solutions Architect – Associate (SAA-C03) Practice Exam</div>
+    </header>
+
+    <main class="results">
+      <section class="score-card" ng-class="vm.result.passed ? 'pass' : 'fail'">
+        <div class="score-main">
+          <div class="score-label">Your score</div>
+          <div class="score-value">{{vm.result.score}}</div>
+          <div class="score-outcome">{{vm.result.passed ? 'PASS' : 'FAIL'}}</div>
+        </div>
+        <div class="score-details">
+          <div class="score-bar">
+            <div class="score-fill" ng-style="{width: ((vm.result.score - 100) / 9) + '%'}"></div>
+            <div class="score-mark" ng-style="{left: ((vm.config.pass - 100) / 9) + '%'}"><span>{{vm.config.pass}}</span></div>
+          </div>
+          <div class="score-scale"><span>100</span><span>1000</span></div>
+          <ul class="score-facts">
+            <li><b>{{vm.result.correct}}</b> of {{vm.result.total}} correct ({{vm.result.percent}}%)</li>
+            <li>Time used: <b>{{vm.result.seconds | clock}}</b><span ng-if="vm.result.timedOut"> (time ran out)</span></li>
+            <li class="muted">Score is an estimate: 100 + 900 × fraction correct. The real exam uses a scaled scoring model.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="domain-card">
+        <h2>Performance by domain</h2>
+        <div class="domain-row" ng-repeat="d in vm.result.domains">
+          <div class="domain-name">{{d.name}}</div>
+          <div class="domain-bar"><div class="domain-fill" ng-class="{low: d.percent < 70}" ng-style="{width: d.percent + '%'}"></div></div>
+          <div class="domain-num">{{d.correct}}/{{d.total}} ({{d.percent}}%)</div>
+        </div>
+      </section>
+
+      <section class="answers">
+        <div class="answers-head">
+          <h2>Answer review</h2>
+          <div class="tabs">
+            <button ng-class="{active: vm.resultFilter === 'wrong'}" ng-click="vm.setResultFilter('wrong')">Incorrect ({{vm.result.wrong}})</button>
+            <button ng-class="{active: vm.resultFilter === 'correct'}" ng-click="vm.setResultFilter('correct')">Correct ({{vm.result.correct}})</button>
+            <button ng-class="{active: vm.resultFilter === 'flagged'}" ng-click="vm.setResultFilter('flagged')">Flagged</button>
+            <button ng-class="{active: vm.resultFilter === 'all'}" ng-click="vm.setResultFilter('all')">All ({{vm.result.total}})</button>
+          </div>
+        </div>
+
+        <p class="empty" ng-if="!vm.resultList.length">No questions in this view.</p>
+
+        <article class="answer-item" ng-repeat="item in vm.resultList" ng-class="{right: item.correct, wrong: !item.correct}">
+          <div class="answer-meta">
+            <span class="badge" ng-class="item.correct ? 'badge-ok' : 'badge-bad'">{{item.correct ? 'Correct' : (item.skipped ? 'Not answered' : 'Incorrect')}}</span>
+            <span>Question {{item.num}}</span>
+            <span class="muted">{{item.q.domain}} · {{item.q.id}}</span>
+            <span class="flagged-note" ng-if="item.flagged">&#9873; Flagged</span>
+          </div>
+          <div class="question-text">{{item.q.q}} <b ng-if="item.need > 1">{{vm.chooseText(item)}}</b></div>
+          <ul class="answer-options">
+            <li ng-repeat="o in item.order"
+                ng-class="{correct: vm.isCorrectOption(item, o), chosen: vm.wasChosen(item, o), 'chosen-wrong': vm.wasChosen(item, o) && !vm.isCorrectOption(item, o)}">
+              <span class="opt-letter">{{vm.letter($index)}}.</span>
+              <span class="opt-text">{{item.q.options[o]}}</span>
+              <span class="opt-tag" ng-if="vm.isCorrectOption(item, o)">&#10003; Correct answer</span>
+              <span class="opt-tag" ng-if="vm.wasChosen(item, o)">{{vm.isCorrectOption(item, o) ? '· Your answer' : '&#10007; Your answer'}}</span>
+            </li>
+          </ul>
+          <div class="explanation" ng-if="item.q.explanation"><b>Explanation:</b> {{item.q.explanation}}</div>
+        </article>
+      </section>
+
+      <div class="start-actions">
+        <button class="btn btn-primary btn-lg" ng-click="vm.start()">Take a New Exam</button>
+        <button class="btn btn-lg" ng-click="vm.home()">Home</button>
+      </div>
+    </main>
+    <footer class="disclaimer">Unofficial practice exam. Not affiliated with, endorsed by, or sponsored by Amazon Web Services.</footer>
+  </div>
+
+  <noscript><p style="padding:2em">This practice exam needs JavaScript enabled.</p></noscript>
+</body>
+</html>
