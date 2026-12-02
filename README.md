@@ -2,6 +2,8 @@
 
 A free, no-login mock exam for the AWS Certified Solutions Architect – Associate (SAA-C03) certification. It is built with plain HTML, CSS and AngularJS 1.8, with no build step and no backend.
 
+**[Take the exam →](https://dhanushkaroshan.github.io/aws-saa-mock-exam/)**
+
 - 1000 original questions across the four SAA-C03 domains
 - Each attempt draws 65 random questions, weighted like the real exam: 20 Secure, 17 Resilient, 15 High-Performing, 13 Cost-Optimized
 - Answer options are shuffled in every attempt
@@ -15,24 +17,6 @@ A free, no-login mock exam for the AWS Certified Solutions Architect – Associa
 ## Run it locally
 
 Double-click `index.html`. It opens in your browser and works without a local server. AngularJS loads from Google's CDN, so you need an internet connection.
-
-## Publish free on GitHub Pages
-
-1. Create a new public repository on GitHub, for example `aws-saa-mock-exam`.
-2. Push this folder to it:
-   ```bash
-   cd "AWS exam"
-   git init
-   git add .
-   git commit -m "SAA-C03 practice exam"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/aws-saa-mock-exam.git
-   git push -u origin main
-   ```
-3. On GitHub, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, then pick branch `main` and folder `/ (root)`. Click **Save**.
-4. After a minute or two the site is live at `https://<your-username>.github.io/aws-saa-mock-exam/`.
-
-Other free static hosts work the same way, because the site is just static files: Netlify, Cloudflare Pages or Vercel (drag and drop the folder, or connect the repository).
 
 ## Project layout
 
