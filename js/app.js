@@ -357,11 +357,14 @@
         vm.state.flags = vm.state.flags || {};
         vm.state.answers = vm.state.answers || {};
         vm.items = buildItems(saved);
+        // Always open on the start page; a finished attempt is reachable via "View Last Results".
         if (saved.finishedAt) {
           computeResults();
-          vm.view = 'results';
         } else if (Date.now() >= saved.endsAt) {
-          vm.finish(true);
+          vm.state.finishedAt = vm.state.endsAt;
+          vm.state.timedOut = true;
+          save();
+          computeResults();
         } else {
           vm.canResume = true;
           vm.remaining = Math.round((saved.endsAt - Date.now()) / 1000);
